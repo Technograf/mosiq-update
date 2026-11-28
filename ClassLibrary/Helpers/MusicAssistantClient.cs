@@ -130,8 +130,13 @@ namespace ClassLibrary.Helpers
             if (string.IsNullOrEmpty(BaseUrl) || string.IsNullOrEmpty(trackId))
                 return string.Empty;
 
-            return BaseUrl + "/stream/access?access_token=" + Uri.EscapeDataString(ApplicationSettings.MAServerApiKey ?? string.Empty)
-                 + "&path=" + Uri.EscapeDataString("/api/library/tracks/" + trackId + "/stream");
+            // прокси-эндпоинт MA: /stream/access?url=<абсолютный URL потока>&access_token=...
+            string streamUrl = BaseUrl + "/api/library/tracks/"
+                             + Uri.EscapeDataString(trackId) + "/stream";
+
+            return BaseUrl + "/stream/access?access_token="
+                 + Uri.EscapeDataString(ApplicationSettings.MAServerApiKey ?? string.Empty)
+                 + "&url=" + Uri.EscapeDataString(streamUrl);
         }
 
         public async Task<IRandomAccessStreamWithContentType> OpenStreamAsync(string trackId)

@@ -640,11 +640,33 @@ namespace ClassLibrary.Helpers
             get
             {
                 object value = ReadSettingsValue("EqualizerEnabled");
-                return value != null && (bool)value;
+                if (value == null)
+                    return false;
+
+                // значение может быть сохранено как bool (старые версии) или как строка
+                if (value is bool)
+                    return (bool)value;
+
+                bool result;
+                return bool.TryParse(value.ToString(), out result) && result;
             }
             set
             {
-                SaveSettingsValue("EqualizerEnabled", value);
+                SaveSettingsValue("EqualizerEnabled", value ? "true" : "false");
+            }
+        }
+
+        /// <summary>Имя активного пресета эквалайзера (Flat, Rock, Pop, ...).</summary>
+        public static string EqualizerPresetName
+        {
+            get
+            {
+                object value = ReadSettingsValue("EqualizerPresetName");
+                return value == null ? "Flat" : value.ToString();
+            }
+            set
+            {
+                SaveSettingsValue("EqualizerPresetName", value);
             }
         }
 
