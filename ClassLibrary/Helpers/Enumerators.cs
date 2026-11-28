@@ -40,6 +40,7 @@ namespace ClassLibrary.Helpers
             DataManagement,
             Menu,
             Feedback,
+            Equalizer,
             None
         }
     }

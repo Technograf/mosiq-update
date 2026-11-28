@@ -94,6 +94,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
 
                         </Grid.RowDefinitions>
                         <local:SettingsGroup x:Uid="PersonalizationMenuItem" ReferencesTo="Personalization" PointerEntered="SettingsGroup_PointerEntered" PointerPressed="SettingsGroup_PointerEntered" PointerExited="SettingsGroup_PointerExited" PointerReleased="SettingsGroup_PointerExited" IsRevealEnabled="True" VerticalAlignment="Top" Grid.Row="0" HorizontalAlignment="Stretch" Icon="" Title="Personalization" Subtitle="Tema do aplicativo, transparência e tela de bloqueio" Click="SettingsGroup_Click" />
@@ -102,6 +103,7 @@
                         <local:SettingsGroup x:Uid="NotificationsMenuItem" ReferencesTo="Playback" PointerEntered="SettingsGroup_PointerEntered" PointerPressed="SettingsGroup_PointerEntered" PointerExited="SettingsGroup_PointerExited" PointerReleased="SettingsGroup_PointerExited" IsRevealEnabled="True" VerticalAlignment="Top" Grid.Row="3" HorizontalAlignment="Stretch" Icon="" Title="Notificações" Subtitle="Gerencie as notificações de reprodução" Click="SettingsGroup_Click" />
                         <local:SettingsGroup x:Uid="FeedbackMenuItem" ReferencesTo="Feedback" PointerEntered="SettingsGroup_PointerEntered" PointerPressed="SettingsGroup_PointerEntered" PointerExited="SettingsGroup_PointerExited" PointerReleased="SettingsGroup_PointerExited" IsRevealEnabled="True" VerticalAlignment="Top" Grid.Row="4" HorizontalAlignment="Stretch" Icon="" Title="Comentários" Subtitle="Envie comentários sobre esta versão" Click="SettingsGroup_Click" />
                         <local:SettingsGroup x:Uid="AppInfoMenuItem" ReferencesTo="AppInfo" PointerEntered="SettingsGroup_PointerEntered" PointerPressed="SettingsGroup_PointerEntered" PointerExited="SettingsGroup_PointerExited" PointerReleased="SettingsGroup_PointerExited" IsRevealEnabled="True" VerticalAlignment="Top" Grid.Row="5" HorizontalAlignment="Stretch" Icon="" Title="Informações do aplicativo" Subtitle="Versão do aplicativo e avaliação" Click="SettingsGroup_Click"  Margin="0,0,0,60" />
+                        <local:SettingsGroup x:Uid="EqualizerMenuItem" ReferencesTo="Equalizer" PointerEntered="SettingsGroup_PointerEntered" PointerPressed="SettingsGroup_PointerEntered" PointerExited="SettingsGroup_PointerExited" PointerReleased="SettingsGroup_PointerExited" IsRevealEnabled="True" VerticalAlignment="Top" Grid.Row="6" HorizontalAlignment="Stretch" Icon="" Title="Эквалайзер" Subtitle="Пресеты и настройка 10 полос частот" Click="SettingsGroup_Click"  />
                     </Grid>
                 </ScrollViewer>
             </Grid>

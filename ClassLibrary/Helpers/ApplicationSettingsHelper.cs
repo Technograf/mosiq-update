@@ -590,6 +590,110 @@ namespace ClassLibrary.Helpers
             }
         }
 
+        #region Music Assistant
+
+        public static string MAServerUrl
+        {
+            get
+            {
+                object value = ReadSettingsValue("MAServerUrl");
+                return value == null ? string.Empty : value.ToString();
+            }
+            set
+            {
+                SaveSettingsValue("MAServerUrl", value);
+            }
+        }
+
+        public static string MAServerApiKey
+        {
+            get
+            {
+                object value = ReadSettingsValue("MAServerApiKey");
+                return value == null ? string.Empty : value.ToString();
+            }
+            set
+            {
+                SaveSettingsValue("MAServerApiKey", value);
+            }
+        }
+
+        public static bool IsMAConnected
+        {
+            get
+            {
+                object value = ReadSettingsValue("IsMAConnected");
+                return value != null && (bool)value;
+            }
+            set
+            {
+                SaveSettingsValue("IsMAConnected", value);
+            }
+        }
+
+        #endregion
+
+        #region Equalizer
+
+        public static bool EqualizerEnabled
+        {
+            get
+            {
+                object value = ReadSettingsValue("EqualizerEnabled");
+                if (value == null)
+                    return false;
+
+                // значение может быть сохранено как bool (старые версии) или как строка
+                if (value is bool)
+                    return (bool)value;
+
+                bool result;
+                return bool.TryParse(value.ToString(), out result) && result;
+            }
+            set
+            {
+                SaveSettingsValue("EqualizerEnabled", value ? "true" : "false");
+            }
+        }
+
+        /// <summary>Имя активного пресета эквалайзера (Flat, Rock, Pop, ...).</summary>
+        public static string EqualizerPresetName
+        {
+            get
+            {
+                object value = ReadSettingsValue("EqualizerPresetName");
+                return value == null ? "Flat" : value.ToString();
+            }
+            set
+            {
+                SaveSettingsValue("EqualizerPresetName", value);
+            }
+        }
+
+        public static double EqualizerMasterGain
+        {
+            get
+            {
+                object value = ReadSettingsValue("EqualizerMasterGain");
+                if (value == null)
+                    return 0;
+
+                double result;
+                if (double.TryParse(value.ToString(), System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture, out result))
+                    return result;
+
+                return 0;
+            }
+            set
+            {
+                SaveSettingsValue("EqualizerMasterGain",
+                    value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        #endregion
+
         public enum SettingsContainerType
         {
             LocalSettings,

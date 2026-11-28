@@ -125,6 +125,8 @@
     <Compile Include="Helpers\BuildInfo.cs" />
     <Compile Include="Helpers\ColorHelper.cs" />
     <Compile Include="Helpers\CustomPlaylistsHelper.cs" />
+    <Compile Include="Helpers\EqualizerHelper.cs" />
+    <Compile Include="Helpers\MusicAssistantClient.cs" />
     <Compile Include="Helpers\Enumerators.cs" />
     <Compile Include="Helpers\EnumHelper.cs" />
     <Compile Include="Helpers\ImageHelper.cs" />
