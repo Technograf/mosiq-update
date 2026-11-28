@@ -590,6 +590,88 @@ namespace ClassLibrary.Helpers
             }
         }
 
+        #region Music Assistant
+
+        public static string MAServerUrl
+        {
+            get
+            {
+                object value = ReadSettingsValue("MAServerUrl");
+                return value == null ? string.Empty : value.ToString();
+            }
+            set
+            {
+                SaveSettingsValue("MAServerUrl", value);
+            }
+        }
+
+        public static string MAServerApiKey
+        {
+            get
+            {
+                object value = ReadSettingsValue("MAServerApiKey");
+                return value == null ? string.Empty : value.ToString();
+            }
+            set
+            {
+                SaveSettingsValue("MAServerApiKey", value);
+            }
+        }
+
+        public static bool IsMAConnected
+        {
+            get
+            {
+                object value = ReadSettingsValue("IsMAConnected");
+                return value != null && (bool)value;
+            }
+            set
+            {
+                SaveSettingsValue("IsMAConnected", value);
+            }
+        }
+
+        #endregion
+
+        #region Equalizer
+
+        public static bool EqualizerEnabled
+        {
+            get
+            {
+                object value = ReadSettingsValue("EqualizerEnabled");
+                return value != null && (bool)value;
+            }
+            set
+            {
+                SaveSettingsValue("EqualizerEnabled", value);
+            }
+        }
+
+        public static double EqualizerMasterGain
+        {
+            get
+            {
+                object value = ReadSettingsValue("EqualizerMasterGain");
+                if (value == null)
+                    return 0;
+
+                double result;
+                if (double.TryParse(value.ToString(), System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture, out result))
+                    return result;
+
+                return 0;
+            }
+            set
+            {
+                SaveSettingsValue("EqualizerMasterGain",
+                    value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        #endregion
+
         public enum SettingsContainerType
         {
             LocalSettings,
