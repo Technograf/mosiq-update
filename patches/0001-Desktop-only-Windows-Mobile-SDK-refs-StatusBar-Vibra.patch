@@ -1,0 +1,652 @@
+From 44cafc23c7c7199b666249f73635082281ab5e3d Mon Sep 17 00:00:00 2001
+From: "qwen.ai[bot]" <qwenlm-intl@service.alibaba.com>
+Date: Fri, 25 Dec 2026 03:14:01 +0000
+Subject: [PATCH] =?UTF-8?q?Desktop-only:=20=D1=83=D0=B4=D0=B0=D0=BB=D0=B8?=
+ =?UTF-8?q?=D1=82=D1=8C=20=D0=BF=D0=BE=D0=B4=D0=B4=D0=B5=D1=80=D0=B6=D0=BA?=
+ =?UTF-8?q?=D1=83=20Windows=20Mobile=20(SDK=20refs,=20StatusBar,=20Vibrati?=
+ =?UTF-8?q?onDevice,=20ARM),=20=D0=BE=D0=B1=D0=BD=D0=BE=D0=B2=D0=B8=D1=82?=
+ =?UTF-8?q?=D1=8C=20SDK=20=D0=B4=D0=BE=2019041,=20=D0=B7=D0=B0=D0=B4=D0=B5?=
+ =?UTF-8?q?=D0=BB=20MAUI-=D0=BF=D1=80=D0=BE=D0=B5=D0=BA=D1=82=D0=B0=20?=
+ =?UTF-8?q?=D0=B4=D0=BB=D1=8F=20Android?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ AudictiveMusicUWP/App.xaml.cs                 | 15 ++-----
+ AudictiveMusicUWP/Gui/Pages/MainPage.xaml.cs  | 20 +++------
+ AudictiveMusicUWP/Helpers/ApplicationInfo.cs  |  6 ++-
+ AudictiveMusicUWP/Helpers/CollectionHelper.cs |  6 +--
+ AudictiveMusicUWP/MosiqPlayerUWP.csproj       | 38 ++++-------------
+ .../BackgroundAudioAgent.csproj               | 32 +++-----------
+ .../BackgroundAudioShared.csproj              | 32 +++-----------
+ ClassLibrary/ClassLibrary.csproj              | 35 +++-------------
+ ClassLibrary/Helpers/ApplicationInfo.cs       | 16 +++----
+ Mosiq Player.sln                              | 26 +-----------
+ MosiqPlayerMA/README.md                       | 42 +++++++++++++++++++
+ ToastTask/ToastTask.csproj                    | 32 +++-----------
+ 12 files changed, 96 insertions(+), 204 deletions(-)
+ create mode 100644 MosiqPlayerMA/README.md
+
+diff --git a/AudictiveMusicUWP/App.xaml.cs b/AudictiveMusicUWP/App.xaml.cs
+index 3d8046f..e8aa7c3 100644
+--- a/AudictiveMusicUWP/App.xaml.cs
++++ b/AudictiveMusicUWP/App.xaml.cs
+@@ -109,18 +109,11 @@ namespace AudictiveMusicUWP
+                 {
+                     rootFrame.Navigate(typeof(SetupWizard), arguments);
+ 
+-                    if (ApplicationInfo.Current.IsMobile == false)
++                    if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
+                     {
+-                        if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
+-                        {
+-                            ApplicationView.GetForCurrentView().TitleBar.ButtonForegroundColor = Colors.White;
+-                            ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
+-                            CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = true;
+-                        }
+-                    }
+-                    else
+-                    {
+-                        await StatusBar.GetForCurrentView().HideAsync();
++                        ApplicationView.GetForCurrentView().TitleBar.ButtonForegroundColor = Colors.White;
++                        ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
++                        CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = true;
+                     }
+                 }
+                 //else if (needsToRecheckCollection)
+diff --git a/AudictiveMusicUWP/Gui/Pages/MainPage.xaml.cs b/AudictiveMusicUWP/Gui/Pages/MainPage.xaml.cs
+index 638bb71..560430b 100644
+--- a/AudictiveMusicUWP/Gui/Pages/MainPage.xaml.cs
++++ b/AudictiveMusicUWP/Gui/Pages/MainPage.xaml.cs
+@@ -622,22 +622,12 @@ namespace AudictiveMusicUWP.Gui.Pages
+ 
+ 
+ 
+-            if (ApplicationInfo.Current.IsMobile == false)
++            // Desktop-only build: title bar customization always applied, mobile StatusBar branch removed.
++            if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
+             {
+-                if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
+-                {
+-                    ApplicationView.GetForCurrentView().TitleBar.BackgroundColor = Colors.Transparent;
+-                    ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
+-                    ApplicationView.GetForCurrentView().TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+-                }
+-            }
+-            else
+-            {
+-                await StatusBar.GetForCurrentView().ShowAsync();
+-
+-                StatusBar.GetForCurrentView().ForegroundColor = Colors.White;
+-                StatusBar.GetForCurrentView().BackgroundOpacity = 1;
+-                StatusBar.GetForCurrentView().BackgroundColor = Colors.Black;
++                ApplicationView.GetForCurrentView().TitleBar.BackgroundColor = Colors.Transparent;
++                ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
++                ApplicationView.GetForCurrentView().TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+             }
+ 
+         }
+diff --git a/AudictiveMusicUWP/Helpers/ApplicationInfo.cs b/AudictiveMusicUWP/Helpers/ApplicationInfo.cs
+index 9ea474f..de484ae 100644
+--- a/AudictiveMusicUWP/Helpers/ApplicationInfo.cs
++++ b/AudictiveMusicUWP/Helpers/ApplicationInfo.cs
+@@ -70,11 +70,15 @@ namespace AudictiveMusicUWP.Helpers
+             }
+         }
+ 
++        /// <summary>
++        /// Desktop-only build: Windows Mobile support has been removed.
++        /// Kept for compatibility with existing page code; always false.
++        /// </summary>
+         public bool IsMobile
+         {
+             get
+             {
+-                return ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar");
++                return false;
+             }
+         }
+ 
+diff --git a/AudictiveMusicUWP/Helpers/CollectionHelper.cs b/AudictiveMusicUWP/Helpers/CollectionHelper.cs
+index 0ac56aa..826510f 100644
+--- a/AudictiveMusicUWP/Helpers/CollectionHelper.cs
++++ b/AudictiveMusicUWP/Helpers/CollectionHelper.cs
+@@ -379,11 +379,7 @@ namespace AudictiveMusicUWP.Helpers
+ 
+             Debug.WriteLine("BUSCA CONCLUÍDA");
+ 
+-            if (ApplicationInfo.Current.IsMobile)
+-            {
+-                StatusBar.GetForCurrentView().ProgressIndicator.ProgressValue = 0;
+-                StatusBar.GetForCurrentView().ProgressIndicator.Text = "";
+-            }
++            // Desktop-only build: mobile StatusBar progress indicator removed.
+ 
+             LoadCollectionCompleted = true;
+         }
+diff --git a/AudictiveMusicUWP/MosiqPlayerUWP.csproj b/AudictiveMusicUWP/MosiqPlayerUWP.csproj
+index e6545cb..d99bf41 100644
+--- a/AudictiveMusicUWP/MosiqPlayerUWP.csproj
++++ b/AudictiveMusicUWP/MosiqPlayerUWP.csproj
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+   <PropertyGroup>
+@@ -11,8 +11,8 @@
+     <AssemblyName>AudictiveMusicUWP</AssemblyName>
+     <DefaultLanguage>en</DefaultLanguage>
+     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
+-    <TargetPlatformVersion>10.0.18362.0</TargetPlatformVersion>
+-    <TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
++    <TargetPlatformVersion>10.0.19041.0</TargetPlatformVersion>
++    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
+     <FileAlignment>512</FileAlignment>
+     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+@@ -21,13 +21,15 @@
+     <PackageCertificateThumbprint>44793BD8FE0755BAA2362351144645C45E534FD1</PackageCertificateThumbprint>
+     <AppxAutoIncrementPackageRevision>False</AppxAutoIncrementPackageRevision>
+     <AppxBundle>Always</AppxBundle>
+-    <AppxBundlePlatforms>x86|x64|arm</AppxBundlePlatforms>
++    <AppxBundlePlatforms>x86|x64</AppxBundlePlatforms>
+     <AppxSymbolPackageEnabled>False</AppxSymbolPackageEnabled>
+     <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
+     <AppInstallerUpdateFrequency>1</AppInstallerUpdateFrequency>
+     <AppInstallerCheckForUpdateFrequency>OnApplicationRun</AppInstallerCheckForUpdateFrequency>
+-    <RuntimeIdentifiers>win10-arm;win10-arm-aot;win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
+     <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
++  
++    <Platforms>x86;x64;AnyCPU</Platforms>
+   </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x86'">
+     <DebugSymbols>true</DebugSymbols>
+@@ -52,29 +54,6 @@
+     <Prefer32Bit>true</Prefer32Bit>
+     <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
+   </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+-    <DebugSymbols>true</DebugSymbols>
+-    <OutputPath>bin\ARM\Debug\</OutputPath>
+-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>full</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-    <Prefer32Bit>true</Prefer32Bit>
+-  </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+-    <OutputPath>bin\ARM\Release\</OutputPath>
+-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <Optimize>true</Optimize>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>pdbonly</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-    <Prefer32Bit>true</Prefer32Bit>
+-    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
+-  </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+     <DebugSymbols>true</DebugSymbols>
+     <OutputPath>bin\x64\Debug\</OutputPath>
+@@ -505,9 +484,6 @@
+     <SDKReference Include="Microsoft.VCLibs, Version=14.0">
+       <Name>Visual C++ 2015 Runtime for Universal Windows Platform Apps</Name>
+     </SDKReference>
+-    <SDKReference Include="WindowsMobile, Version=10.0.18362.0">
+-      <Name>Windows Mobile Extensions for the UWP</Name>
+-    </SDKReference>
+   </ItemGroup>
+   <ItemGroup>
+     <PackageReference Include="Inflatable.Lastfm">
+diff --git a/BackgroundAudioAgent/BackgroundAudioAgent.csproj b/BackgroundAudioAgent/BackgroundAudioAgent.csproj
+index 411471b..f025166 100644
+--- a/BackgroundAudioAgent/BackgroundAudioAgent.csproj
++++ b/BackgroundAudioAgent/BackgroundAudioAgent.csproj
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+   <PropertyGroup>
+@@ -11,13 +11,15 @@
+     <AssemblyName>BackgroundAudioAgent</AssemblyName>
+     <DefaultLanguage>pt-BR</DefaultLanguage>
+     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
+-    <TargetPlatformVersion>10.0.18362.0</TargetPlatformVersion>
+-    <TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
++    <TargetPlatformVersion>10.0.19041.0</TargetPlatformVersion>
++    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
+     <FileAlignment>512</FileAlignment>
+     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+     <AllowCrossPlatformRetargeting>false</AllowCrossPlatformRetargeting>
+-    <RuntimeIdentifiers>win10-arm;win10-arm-aot;win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++  
++    <Platforms>x86;x64;AnyCPU</Platforms>
+   </PropertyGroup>
+   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+     <PlatformTarget>AnyCPU</PlatformTarget>
+@@ -60,28 +62,6 @@
+     <UseVSHostingProcess>false</UseVSHostingProcess>
+     <ErrorReport>prompt</ErrorReport>
+   </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <DebugSymbols>true</DebugSymbols>
+-    <OutputPath>bin\ARM\Debug\</OutputPath>
+-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>full</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <OutputPath>bin\ARM\Release\</OutputPath>
+-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <Optimize>true</Optimize>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>pdbonly</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+     <PlatformTarget>x64</PlatformTarget>
+     <DebugSymbols>true</DebugSymbols>
+diff --git a/BackgroundAudioShared/BackgroundAudioShared.csproj b/BackgroundAudioShared/BackgroundAudioShared.csproj
+index 669cf82..a93d173 100644
+--- a/BackgroundAudioShared/BackgroundAudioShared.csproj
++++ b/BackgroundAudioShared/BackgroundAudioShared.csproj
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+   <PropertyGroup>
+@@ -11,13 +11,15 @@
+     <AssemblyName>BackgroundAudioShared</AssemblyName>
+     <DefaultLanguage>pt-BR</DefaultLanguage>
+     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
+-    <TargetPlatformVersion>10.0.18362.0</TargetPlatformVersion>
+-    <TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
++    <TargetPlatformVersion>10.0.19041.0</TargetPlatformVersion>
++    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
+     <FileAlignment>512</FileAlignment>
+     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+     <AllowCrossPlatformRetargeting>false</AllowCrossPlatformRetargeting>
+-    <RuntimeIdentifiers>win10-arm;win10-arm-aot;win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++  
++    <Platforms>x86;x64;AnyCPU</Platforms>
+   </PropertyGroup>
+   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+     <PlatformTarget>AnyCPU</PlatformTarget>
+@@ -60,28 +62,6 @@
+     <UseVSHostingProcess>false</UseVSHostingProcess>
+     <ErrorReport>prompt</ErrorReport>
+   </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <DebugSymbols>true</DebugSymbols>
+-    <OutputPath>bin\ARM\Debug\</OutputPath>
+-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>full</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <OutputPath>bin\ARM\Release\</OutputPath>
+-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <Optimize>true</Optimize>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>pdbonly</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+     <PlatformTarget>x64</PlatformTarget>
+     <DebugSymbols>true</DebugSymbols>
+diff --git a/ClassLibrary/ClassLibrary.csproj b/ClassLibrary/ClassLibrary.csproj
+index 5bdd5e2..c35d6e6 100644
+--- a/ClassLibrary/ClassLibrary.csproj
++++ b/ClassLibrary/ClassLibrary.csproj
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+   <PropertyGroup>
+@@ -11,11 +11,13 @@
+     <AssemblyName>ClassLibrary</AssemblyName>
+     <DefaultLanguage>pt-BR</DefaultLanguage>
+     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
+-    <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.18362.0</TargetPlatformVersion>
+-    <TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
++    <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.19041.0</TargetPlatformVersion>
++    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
+     <FileAlignment>512</FileAlignment>
+     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
++  
++    <Platforms>x86;x64;AnyCPU</Platforms>
+   </PropertyGroup>
+   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+     <PlatformTarget>AnyCPU</PlatformTarget>
+@@ -58,28 +60,6 @@
+     <UseVSHostingProcess>false</UseVSHostingProcess>
+     <ErrorReport>prompt</ErrorReport>
+   </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <DebugSymbols>true</DebugSymbols>
+-    <OutputPath>bin\ARM\Debug\</OutputPath>
+-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>full</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <OutputPath>bin\ARM\Release\</OutputPath>
+-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <Optimize>true</Optimize>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>pdbonly</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+     <PlatformTarget>x64</PlatformTarget>
+     <DebugSymbols>true</DebugSymbols>
+@@ -169,11 +149,6 @@
+       <Name>BackgroundAudioShared</Name>
+     </ProjectReference>
+   </ItemGroup>
+-  <ItemGroup>
+-    <SDKReference Include="WindowsMobile, Version=10.0.18362.0">
+-      <Name>Windows Mobile Extensions for the UWP</Name>
+-    </SDKReference>
+-  </ItemGroup>
+   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; '14.0' ">
+     <VisualStudioVersion>14.0</VisualStudioVersion>
+   </PropertyGroup>
+diff --git a/ClassLibrary/Helpers/ApplicationInfo.cs b/ClassLibrary/Helpers/ApplicationInfo.cs
+index fdcdeb3..f448750 100644
+--- a/ClassLibrary/Helpers/ApplicationInfo.cs
++++ b/ClassLibrary/Helpers/ApplicationInfo.cs
+@@ -8,7 +8,6 @@ using Windows.Graphics.Display;
+ using Windows.Storage;
+ using Windows.System.Profile;
+ using Windows.UI.ViewManagement;
+-using Windows.Phone.Devices.Notification;
+ using Windows.ApplicationModel.Core;
+ using Windows.UI.Xaml.Media;
+ using Windows.UI.Xaml;
+@@ -73,16 +72,13 @@ namespace ClassLibrary.Helpers
+         }
+ 
+         /// <summary>
+-        /// If possible, vibrate the device
++        /// If possible, vibrate the device.
++        /// Desktop-only build: Windows Mobile extensions removed, vibration is a no-op.
+         /// </summary>
+         /// <param name="duration">Duration in milliseconds</param>
+         public void VibrateDevice(int duration)
+         {
+-            if (!ApiInformation.IsTypePresent("Windows.Phone.Devices.Notification.VibrationDevice"))
+-                return;
+-
+-            VibrationDevice v = VibrationDevice.GetDefault();
+-            v.Vibrate(TimeSpan.FromMilliseconds(duration));
++            // VibrationDevice (Windows.Phone.Devices.Notification) is not available on desktop.
+         }
+ 
+         public bool IsTransparencyEnabled
+@@ -167,11 +163,15 @@ namespace ClassLibrary.Helpers
+             return s;
+         }
+ 
++        /// <summary>
++        /// Desktop-only build: Windows Mobile support has been removed.
++        /// Kept for compatibility with existing code; always false.
++        /// </summary>
+         public bool IsMobile
+         {
+             get
+             {
+-                return ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar");
++                return false;
+             }
+         }
+ 
+diff --git a/Mosiq Player.sln b/Mosiq Player.sln
+index 1ddfcf1..8e8a3d7 100644
+--- a/Mosiq Player.sln	
++++ b/Mosiq Player.sln	
+@@ -1,4 +1,4 @@
+-﻿
++
+ Microsoft Visual Studio Solution File, Format Version 12.00
+ # Visual Studio Version 16
+ VisualStudioVersion = 16.0.29519.87
+@@ -16,19 +16,14 @@ EndProject
+ Global
+ 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+ 		Debug|Any CPU = Debug|Any CPU
+-		Debug|ARM = Debug|ARM
+ 		Debug|x64 = Debug|x64
+ 		Debug|x86 = Debug|x86
+ 		Release|Any CPU = Release|Any CPU
+-		Release|ARM = Release|ARM
+ 		Release|x64 = Release|x64
+ 		Release|x86 = Release|x86
+ 	EndGlobalSection
+ 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|Any CPU.ActiveCfg = Debug|x86
+-		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|ARM.ActiveCfg = Debug|ARM
+-		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|ARM.Build.0 = Debug|ARM
+-		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|ARM.Deploy.0 = Debug|ARM
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|x64.ActiveCfg = Debug|x64
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|x64.Build.0 = Debug|x64
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|x64.Deploy.0 = Debug|x64
+@@ -36,9 +31,6 @@ Global
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|x86.Build.0 = Debug|x86
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Debug|x86.Deploy.0 = Debug|x86
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|Any CPU.ActiveCfg = Release|x86
+-		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|ARM.ActiveCfg = Release|ARM
+-		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|ARM.Build.0 = Release|ARM
+-		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|ARM.Deploy.0 = Release|ARM
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|x64.ActiveCfg = Release|x64
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|x64.Build.0 = Release|x64
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|x64.Deploy.0 = Release|x64
+@@ -47,64 +39,48 @@ Global
+ 		{2B08537B-7BF9-4338-AC88-22A8FE3275B3}.Release|x86.Deploy.0 = Release|x86
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|Any CPU.Build.0 = Debug|Any CPU
+-		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|ARM.ActiveCfg = Debug|ARM
+-		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|ARM.Build.0 = Debug|ARM
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|x64.ActiveCfg = Debug|x64
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|x64.Build.0 = Debug|x64
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|x86.ActiveCfg = Debug|x86
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Debug|x86.Build.0 = Debug|x86
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|Any CPU.ActiveCfg = Release|Any CPU
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|Any CPU.Build.0 = Release|Any CPU
+-		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|ARM.ActiveCfg = Release|ARM
+-		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|ARM.Build.0 = Release|ARM
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|x64.ActiveCfg = Release|x64
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|x64.Build.0 = Release|x64
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|x86.ActiveCfg = Release|x86
+ 		{273D8FC2-1BEB-4EFA-80BA-04BCE1EA9109}.Release|x86.Build.0 = Release|x86
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+-		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|ARM.ActiveCfg = Debug|ARM
+-		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|ARM.Build.0 = Debug|ARM
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|x64.ActiveCfg = Debug|x64
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|x64.Build.0 = Debug|x64
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|x86.ActiveCfg = Debug|x86
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Debug|x86.Build.0 = Debug|x86
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|Any CPU.Build.0 = Release|Any CPU
+-		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|ARM.ActiveCfg = Release|ARM
+-		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|ARM.Build.0 = Release|ARM
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|x64.ActiveCfg = Release|x64
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|x64.Build.0 = Release|x64
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|x86.ActiveCfg = Release|x86
+ 		{0192D599-45D9-4B48-B720-8A36932CCC0E}.Release|x86.Build.0 = Release|x86
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|Any CPU.Build.0 = Debug|Any CPU
+-		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|ARM.ActiveCfg = Debug|ARM
+-		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|ARM.Build.0 = Debug|ARM
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|x64.ActiveCfg = Debug|x64
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|x64.Build.0 = Debug|x64
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|x86.ActiveCfg = Debug|x86
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Debug|x86.Build.0 = Debug|x86
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|Any CPU.ActiveCfg = Release|Any CPU
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|Any CPU.Build.0 = Release|Any CPU
+-		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|ARM.ActiveCfg = Release|ARM
+-		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|ARM.Build.0 = Release|ARM
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|x64.ActiveCfg = Release|x64
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|x64.Build.0 = Release|x64
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|x86.ActiveCfg = Release|x86
+ 		{46BEE434-C089-4C44-B41C-E6BB45C1B187}.Release|x86.Build.0 = Release|x86
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+-		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|ARM.ActiveCfg = Debug|ARM
+-		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|ARM.Build.0 = Debug|ARM
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|x64.ActiveCfg = Debug|x64
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|x64.Build.0 = Debug|x64
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|x86.ActiveCfg = Debug|x86
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Debug|x86.Build.0 = Debug|x86
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|Any CPU.Build.0 = Release|Any CPU
+-		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|ARM.ActiveCfg = Release|ARM
+-		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|ARM.Build.0 = Release|ARM
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|x64.ActiveCfg = Release|x64
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|x64.Build.0 = Release|x64
+ 		{9018AA24-DD82-4883-B645-E678BF05A0AC}.Release|x86.ActiveCfg = Release|x86
+diff --git a/MosiqPlayerMA/README.md b/MosiqPlayerMA/README.md
+new file mode 100644
+index 0000000..c68afb5
+--- /dev/null
++++ b/MosiqPlayerMA/README.md
+@@ -0,0 +1,42 @@
++# Mosiq Player MA — перенос на .NET MAUI (Windows Desktop + Android)
++
++Этот проект — задел для **кроссплатформенной** версии плеера на **.NET MAUI**,
++которая покрывает то, что невозможно в текущем UWP-проекте:
++
++- ✅ Полностью десктопная сборка для Windows 10/11 (`net9.0-windows10.0.19041.0`)
++- ✅ Сборка для **Android** (`net9.0-android`) — чего UWP не поддерживает в принципе
++- ✅ Music Assistant, Google Drive / Dropbox без «вставки ссылки» (OAuth + потоковое воспроизведение)
++- ✅ Эквалайзер через `MediaPlaybackItem` + `AudioGraph` (на Windows) / EqualizerEffect (на Android)
++
++## Почему не MAUI прямо внутри этого решения
++
++Текущий код построен на `BackgroundMediaPlayer`, `SystemMediaTransportControls`,
++`Windows.Storage.AccessCache` и других API, существующих **только в UWP**.
++Прямая смена TFM на `net9.0-windows` сломала бы сотни вызовов, поэтому стратегия такая:
++
++1. Этот репозиторий остаётся стабильным десктопным UWP-приложением (Mobile убран).
++2. Новый проект `MosiqPlayerMA` портируется слой за слоем: сначала чистые
++   классы (`MusicAssistantClient`, `CloudStorageHelper`, пресеты эквалайзера),
++   затем UI.
++
++## Создание проекта (выполнить на машине с Visual Studio 2022 17.10+)
++
++```powershell
++dotnet workload install maui
++dotnet new maui -n MosiqPlayerMA -o MosiqPlayerMA
++cd MosiqPlayerMA
++# в .csproj оставить TargetFrameworks:
++#   net9.0-android; net9.0-windows10.0.19041.0
++dotnet build -f net9.0-windows10.0.19041.0
++dotnet build -f net9.0-android
++```
++
++## Что переносить первым (не зависит от UWP-API)
++
++| Файл в этом решении | Статус для MAUI |
++|---|---|
++| `ClassLibrary/Helpers/MusicAssistantClient.cs` | переносится как есть (HttpClient) |
++| `ClassLibrary/Helpers/OAuthHelper.cs` | заменить `WebAuthenticationCoreManager` на `WebAuthenticator` MAUI |
++| `ClassLibrary/Helpers/EqualizerHelper.cs` | пресеты/DSP переносятся как есть; применение эффекта — AudioGraph (Win) / Media3 Equalizer (Android) |
++| `ClassLibrary/Helpers/CloudStorageHelper.cs` | HttpClient-часть переносится; `StorageFile` → `FileSystem` MAUI |
++| `BackgroundAudioAgent` | Windows: `IMediaPlayer` + MediaPlaybackSession; Android: foreground service + ExoPlayer/Media3 |
+diff --git a/ToastTask/ToastTask.csproj b/ToastTask/ToastTask.csproj
+index a7e87d4..94c8b3a 100644
+--- a/ToastTask/ToastTask.csproj
++++ b/ToastTask/ToastTask.csproj
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+   <PropertyGroup>
+@@ -11,13 +11,15 @@
+     <AssemblyName>ToastTask</AssemblyName>
+     <DefaultLanguage>pt-BR</DefaultLanguage>
+     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
+-    <TargetPlatformVersion>10.0.18362.0</TargetPlatformVersion>
+-    <TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
++    <TargetPlatformVersion>10.0.19041.0</TargetPlatformVersion>
++    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
+     <FileAlignment>512</FileAlignment>
+     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+     <AllowCrossPlatformRetargeting>false</AllowCrossPlatformRetargeting>
+-    <RuntimeIdentifiers>win10-arm;win10-arm-aot;win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++    <RuntimeIdentifiers>win10-x86;win10-x86-aot;win10-x64;win10-x64-aot</RuntimeIdentifiers>
++  
++    <Platforms>x86;x64;AnyCPU</Platforms>
+   </PropertyGroup>
+   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+     <PlatformTarget>AnyCPU</PlatformTarget>
+@@ -60,28 +62,6 @@
+     <UseVSHostingProcess>false</UseVSHostingProcess>
+     <ErrorReport>prompt</ErrorReport>
+   </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <DebugSymbols>true</DebugSymbols>
+-    <OutputPath>bin\ARM\Debug\</OutputPath>
+-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>full</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <OutputPath>bin\ARM\Release\</OutputPath>
+-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+-    <Optimize>true</Optimize>
+-    <NoWarn>;2008</NoWarn>
+-    <DebugType>pdbonly</DebugType>
+-    <PlatformTarget>ARM</PlatformTarget>
+-    <UseVSHostingProcess>false</UseVSHostingProcess>
+-    <ErrorReport>prompt</ErrorReport>
+-  </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+     <PlatformTarget>x64</PlatformTarget>
+     <DebugSymbols>true</DebugSymbols>
+-- 
+2.39.5
+
