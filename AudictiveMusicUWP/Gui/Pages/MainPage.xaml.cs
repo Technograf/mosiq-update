@@ -622,22 +622,12 @@ namespace AudictiveMusicUWP.Gui.Pages
 
 
 
-            if (ApplicationInfo.Current.IsMobile == false)
+            // Desktop-only build: title bar customization always applied, mobile StatusBar branch removed.
+            if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
             {
-                if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
-                {
-                    ApplicationView.GetForCurrentView().TitleBar.BackgroundColor = Colors.Transparent;
-                    ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
-                    ApplicationView.GetForCurrentView().TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-                }
-            }
-            else
-            {
-                await StatusBar.GetForCurrentView().ShowAsync();
-
-                StatusBar.GetForCurrentView().ForegroundColor = Colors.White;
-                StatusBar.GetForCurrentView().BackgroundOpacity = 1;
-                StatusBar.GetForCurrentView().BackgroundColor = Colors.Black;
+                ApplicationView.GetForCurrentView().TitleBar.BackgroundColor = Colors.Transparent;
+                ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
+                ApplicationView.GetForCurrentView().TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
             }
 
         }

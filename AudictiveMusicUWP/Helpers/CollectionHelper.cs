@@ -379,11 +379,7 @@ namespace AudictiveMusicUWP.Helpers
 
             Debug.WriteLine("BUSCA CONCLUÍDA");
 
-            if (ApplicationInfo.Current.IsMobile)
-            {
-                StatusBar.GetForCurrentView().ProgressIndicator.ProgressValue = 0;
-                StatusBar.GetForCurrentView().ProgressIndicator.Text = "";
-            }
+            // Desktop-only build: mobile StatusBar progress indicator removed.
 
             LoadCollectionCompleted = true;
         }
