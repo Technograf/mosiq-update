@@ -109,18 +109,11 @@ namespace AudictiveMusicUWP
                 {
                     rootFrame.Navigate(typeof(SetupWizard), arguments);
 
-                    if (ApplicationInfo.Current.IsMobile == false)
+                    if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
                     {
-                        if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.ApplicationView"))
-                        {
-                            ApplicationView.GetForCurrentView().TitleBar.ButtonForegroundColor = Colors.White;
-                            ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
-                            CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = true;
-                        }
-                    }
-                    else
-                    {
-                        await StatusBar.GetForCurrentView().HideAsync();
+                        ApplicationView.GetForCurrentView().TitleBar.ButtonForegroundColor = Colors.White;
+                        ApplicationView.GetForCurrentView().TitleBar.ButtonBackgroundColor = Colors.Transparent;
+                        CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = true;
                     }
                 }
                 //else if (needsToRecheckCollection)

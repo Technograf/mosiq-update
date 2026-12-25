@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
-using Windows.Storage.Streams;
 using Windows.Web.Http;
+using Windows.Web.Http.Headers;
+using Newtonsoft.Json.Linq;
 
 namespace ClassLibrary.Helpers
 {
@@ -84,11 +85,11 @@ namespace ClassLibrary.Helpers
             var result = new List<MaTrack>();
             try
             {
-                var json = await GetJsonAsync("/api/library/tracks?limit=" + limit.ToString(CultureInfo.InvariantCulture));
+                var json = await GetJsonAsync("/api/items/library/tracks?limit=" + limit.ToString(CultureInfo.InvariantCulture));
                 if (json == null)
                     return result;
 
-                foreach (var item in json.AsArray())
+                foreach (var item in EnumerateArray(json))
                 {
                     result.Add(MaTrack.FromJson(item));
                 }
@@ -106,11 +107,11 @@ namespace ClassLibrary.Helpers
             var result = new List<MaPlaylist>();
             try
             {
-                var json = await GetJsonAsync("/api/library/playlists");
+                var json = await GetJsonAsync("/api/playlists");
                 if (json == null)
                     return result;
 
-                foreach (var item in json.AsArray())
+                foreach (var item in EnumerateArray(json))
                 {
                     result.Add(MaPlaylist.FromJson(item));
                 }
@@ -139,20 +140,21 @@ namespace ClassLibrary.Helpers
                  + "&url=" + Uri.EscapeDataString(streamUrl);
         }
 
-        public async Task<IRandomAccessStreamWithContentType> OpenStreamAsync(string trackId)
+        public async Task<bool> OpenStreamIntoAsync(string trackId, IHttpRequestStream stream)
         {
             var url = GetStreamUrl(trackId);
-            if (string.IsNullOrEmpty(url))
-                return null;
+            if (string.IsNullOrEmpty(url) || stream == null)
+                return false;
 
             using (var request = new HttpRequestMessage(HttpMethod.Get, new Uri(url)))
             {
                 ApplyAuth(request);
-                var response = await http.SendRequestAsync(request);
+                var response = await http.SendRequestAsync(request, HttpProgressOptions.None);
                 if (!response.IsSuccessStatusCode)
-                    return null;
+                    return false;
 
-                return await response.Content.ReadAsInputStreamAsync();
+                await response.Content.WriteToStreamAsync(stream);
+                return true;
             }
         }
 
@@ -178,8 +180,25 @@ namespace ClassLibrary.Helpers
             string key = ApplicationSettings.MAServerApiKey;
             if (!string.IsNullOrWhiteSpace(key))
             {
-                request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
+                request.Headers.Authorization =
+                    new HttpCredentialsHeaderValue("Bearer", key.Trim());
             }
+        }
+
+        /// <summary>
+        /// JToken не имеет метода AsArray — приводим к JArray безопасно.
+        /// Сервер может вернуть как массив, так и объект {"items": [...]}.
+        /// </summary>
+        private static IEnumerable<JToken> EnumerateArray(JToken json)
+        {
+            var array = json as JArray;
+            if (array != null)
+                return array;
+
+            var inner = (json != null ? json["items"] : null)
+                     ?? (json != null ? json["tracks"] : null)
+                     ?? (json != null ? json["playlists"] : null);
+            return inner as JArray ?? new JArray();
         }
     }
 

@@ -186,40 +186,16 @@ namespace ClassLibrary.Helpers
 
         private static void Apply(MediaPlayer player)
         {
-            EqualizerAudioEffect eq = null;
-            try
-            {
-                eq = player.GetEqualizerAudioEffect(false);
-            }
-            catch
-            {
-                // аудиограф/устройство недоступны — играем без эквалайзера
-            }
+            // GetEqualizerAudioEffect есть не во всех версиях WinRT-метаданных —
+            // обращаемся через рефлексию (EqualizerAudioEffectCompat). Если эффект
+            // недоступен, музыка играет как раньше, без падения.
+            var eq = EqualizerAudioEffectCompat.Get(player, false);
 
-            if (eq == null)
-                return;
+            double[] gains = new double[BandsCount];
+            for (int i = 0; i < BandsCount; i++)
+                gains[i] = GetBandGain(i);
 
-            try
-            {
-                // у AudioEffect свойство называется Enabled (IsEnabled занято INotifyPropertyChanged)
-                eq.Enabled = IsEnabled;
-
-                float min = eq.MinimumBandGainLevel;
-                float max = eq.MaximumBandGainLevel;
-
-                for (int i = 0; i < BandsCount && i < eq.BandCount; i++)
-                {
-                    double gain = GetBandGain(i);
-                    // нормализуем диапазон -12..+12 дБ в min..max
-                    double normalized = (gain + 12.0) / 24.0;
-                    float value = (float)(min + (max - min) * Math.Max(0, Math.Min(1, normalized)));
-                    eq.SetBandGainLevel(i, value);
-                }
-            }
-            catch
-            {
-                // устройство может не поддерживать какие-то полосы
-            }
+            EqualizerAudioEffectCompat.ApplyBands(eq, gains, BandsCount, IsEnabled);
         }
     }
 }

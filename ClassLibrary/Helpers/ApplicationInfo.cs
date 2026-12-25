@@ -8,7 +8,6 @@ using Windows.Graphics.Display;
 using Windows.Storage;
 using Windows.System.Profile;
 using Windows.UI.ViewManagement;
-using Windows.Phone.Devices.Notification;
 using Windows.ApplicationModel.Core;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml;
@@ -73,16 +72,13 @@ namespace ClassLibrary.Helpers
         }
 
         /// <summary>
-        /// If possible, vibrate the device
+        /// If possible, vibrate the device.
+        /// Desktop-only build: Windows Mobile extensions removed, vibration is a no-op.
         /// </summary>
         /// <param name="duration">Duration in milliseconds</param>
         public void VibrateDevice(int duration)
         {
-            if (!ApiInformation.IsTypePresent("Windows.Phone.Devices.Notification.VibrationDevice"))
-                return;
-
-            VibrationDevice v = VibrationDevice.GetDefault();
-            v.Vibrate(TimeSpan.FromMilliseconds(duration));
+            // VibrationDevice (Windows.Phone.Devices.Notification) is not available on desktop.
         }
 
         public bool IsTransparencyEnabled
@@ -167,11 +163,15 @@ namespace ClassLibrary.Helpers
             return s;
         }
 
+        /// <summary>
+        /// Desktop-only build: Windows Mobile support has been removed.
+        /// Kept for compatibility with existing code; always false.
+        /// </summary>
         public bool IsMobile
         {
             get
             {
-                return ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar");
+                return false;
             }
         }
 

@@ -70,11 +70,15 @@ namespace AudictiveMusicUWP.Helpers
             }
         }
 
+        /// <summary>
+        /// Desktop-only build: Windows Mobile support has been removed.
+        /// Kept for compatibility with existing page code; always false.
+        /// </summary>
         public bool IsMobile
         {
             get
             {
-                return ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar");
+                return false;
             }
         }
 
